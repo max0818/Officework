@@ -1,0 +1,293 @@
+/*!
+ * Officework — Core / core.css
+ * CSS-переменные тем (светлая/тёмная) и стили компонентов Core:
+ * тосты, модалка, контекстное меню, тулбар, кнопки, поля ввода.
+ * Адаптивность от 375px, тач-таргеты ≥ 44px, env(safe-area-inset-*).
+ */
+
+/* ---------- Темы ---------- */
+
+:root {
+  --ow-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ow-radius: 8px;
+  --ow-radius-lg: 12px;
+  --ow-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  --ow-duration: 0.2s;
+  --ow-z-menu: 1000;
+  --ow-z-modal: 900;
+  --ow-z-toast: 1100;
+}
+
+:root[data-theme="light"] {
+  --ow-bg: #f5f6f8;
+  --ow-surface: #ffffff;
+  --ow-surface-2: #eceef1;
+  --ow-text: #1c1f24;
+  --ow-text-dim: #5c6470;
+  --ow-accent: #2563eb;
+  --ow-accent-text: #ffffff;
+  --ow-border: #d8dce2;
+  --ow-error: #dc2626;
+  --ow-success: #16a34a;
+  --ow-backdrop: rgba(15, 18, 25, 0.45);
+}
+
+:root[data-theme="dark"] {
+  --ow-bg: #14171c;
+  --ow-surface: #1e2229;
+  --ow-surface-2: #262b34;
+  --ow-text: #e8eaee;
+  --ow-text-dim: #9aa3af;
+  --ow-accent: #4f86f7;
+  --ow-accent-text: #ffffff;
+  --ow-border: #333a45;
+  --ow-error: #f87171;
+  --ow-success: #4ade80;
+  --ow-backdrop: rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- База ---------- */
+
+.ow-btn {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 16px;
+  border-radius: var(--ow-radius);
+  border: 1px solid var(--ow-border);
+  background: var(--ow-surface);
+  color: var(--ow-text);
+  cursor: pointer;
+  transition: background var(--ow-duration), border-color var(--ow-duration), filter var(--ow-duration);
+}
+.ow-btn:hover:not(:disabled) { background: var(--ow-surface-2); }
+.ow-btn:disabled { opacity: 0.5; cursor: default; }
+.ow-btn-primary { background: var(--ow-accent); border-color: var(--ow-accent); color: var(--ow-accent-text); }
+.ow-btn-primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--ow-accent); }
+.ow-btn-danger { background: var(--ow-error); border-color: var(--ow-error); color: #fff; }
+.ow-btn-danger:hover:not(:disabled) { filter: brightness(1.08); background: var(--ow-error); }
+
+.ow-input {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--ow-radius);
+  border: 1px solid var(--ow-border);
+  background: var(--ow-surface);
+  color: var(--ow-text);
+  box-sizing: border-box;
+}
+.ow-input:focus-visible,
+.ow-btn:focus-visible,
+.ow-toolbar-btn:focus-visible,
+.ow-menu-item:focus-visible {
+  outline: 2px solid var(--ow-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Тосты ---------- */
+
+.ow-toast-stack {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: var(--ow-z-toast);
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+.ow-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--ow-radius-lg);
+  background: var(--ow-surface);
+  color: var(--ow-text);
+  border: 1px solid var(--ow-border);
+  border-left: 4px solid var(--ow-accent);
+  box-shadow: var(--ow-shadow);
+  cursor: pointer;
+  animation: ow-toast-in 0.25s ease-out;
+  font-size: 14px;
+}
+.ow-toast-success { border-left-color: var(--ow-success); }
+.ow-toast-error { border-left-color: var(--ow-error); }
+.ow-toast-out { opacity: 0; transform: translateX(16px); transition: opacity 0.25s ease-in, transform 0.25s ease-in; }
+
+@keyframes ow-toast-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-toast, .ow-toast-out { animation: none; transition: none; }
+}
+
+/* ---------- Модалка ---------- */
+
+.ow-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--ow-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: var(--ow-z-modal);
+}
+
+.ow-modal {
+  background: var(--ow-surface);
+  color: var(--ow-text);
+  border: 1px solid var(--ow-border);
+  border-radius: var(--ow-radius-lg);
+  box-shadow: var(--ow-shadow);
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  animation: ow-modal-in 0.2s ease-out;
+}
+
+@keyframes ow-modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ow-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 8px;
+}
+.ow-modal-title { margin: 0; font-size: 18px; }
+.ow-modal-close {
+  font-size: 22px;
+  line-height: 1;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--ow-text-dim);
+  cursor: pointer;
+  border-radius: var(--ow-radius);
+}
+.ow-modal-close:hover { color: var(--ow-text); background: var(--ow-surface-2); }
+
+.ow-modal-body { padding: 8px 16px; overflow-y: auto; }
+.ow-modal-body p { margin: 0 0 8px; }
+.ow-prompt-label { margin: 0 0 8px; }
+
+.ow-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 16px 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .ow-modal-overlay { padding: 0; align-items: flex-end; }
+  .ow-modal {
+    width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border-radius: var(--ow-radius-lg) var(--ow-radius-lg) 0 0;
+  }
+}
+
+/* ---------- Контекстное меню ---------- */
+
+.ow-menu {
+  position: fixed;
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  background: var(--ow-surface);
+  color: var(--ow-text);
+  border: 1px solid var(--ow-border);
+  border-radius: var(--ow-radius);
+  box-shadow: var(--ow-shadow);
+  padding: 4px;
+  z-index: var(--ow-z-menu);
+}
+
+.ow-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--ow-text);
+  font: inherit;
+  font-size: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+.ow-menu-item:hover:not(:disabled) { background: var(--ow-surface-2); }
+.ow-menu-item:disabled { color: var(--ow-text-dim); opacity: 0.6; cursor: default; }
+.ow-menu-icon { width: 20px; text-align: center; flex-shrink: 0; }
+.ow-menu-label { flex: 1; }
+.ow-menu-shortcut { color: var(--ow-text-dim); font-size: 12px; margin-left: 16px; }
+.ow-menu-separator { height: 1px; margin: 4px 8px; background: var(--ow-border); }
+
+/* ---------- Тулбар ---------- */
+
+.ow-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 6px;
+  background: var(--ow-surface);
+  border: 1px solid var(--ow-border);
+  border-radius: var(--ow-radius);
+}
+
+.ow-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ow-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ow-toolbar-btn:hover:not(:disabled) { background: var(--ow-surface-2); }
+.ow-toolbar-btn.is-active { background: var(--ow-accent); color: var(--ow-accent-text); }
+.ow-toolbar-btn:disabled { opacity: 0.4; cursor: default; }
+.ow-toolbar-icon { display: inline-flex; }
+.ow-toolbar-separator { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--ow-border); }
+
+/* ---------- Зона drag-and-drop ---------- */
+
+.ow-dropzone {
+  transition: outline-color var(--ow-duration), background var(--ow-duration);
+  outline: 2px dashed transparent;
+  outline-offset: -2px;
+}
+.ow-drop-active {
+  outline-color: var(--ow-accent);
+  background: color-mix(in srgb, var(--ow-accent) 8%, transparent);
+}
+
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  .ow-drop-active { background: var(--ow-surface-2); }
+}

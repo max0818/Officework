@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<!--
+  Officework — demo.html
+  Демо-страница для ручной проверки всего Core: fileio, formats, storage, ui.
+  Открывается напрямую с диска (file://), без сервера и сборщиков.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Officework — проверка Core</title>
+  <link rel="stylesheet" href="Core/core.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: var(--ow-font);
+      background: var(--ow-bg);
+      color: var(--ow-text);
+      line-height: 1.5;
+    }
+    .page {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    h1 { font-size: 22px; margin: 8px 0 0; }
+    .card {
+      background: var(--ow-surface);
+      border: 1px solid var(--ow-border);
+      border-radius: var(--ow-radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 { font-size: 16px; margin: 0; color: var(--ow-text-dim); font-weight: 600; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    #editor {
+      width: 100%;
+      min-height: 160px;
+      resize: vertical;
+      box-sizing: border-box;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 14px;
+      padding: 12px;
+      border-radius: var(--ow-radius);
+      border: 1px solid var(--ow-border);
+      background: var(--ow-bg);
+      color: var(--ow-text);
+    }
+    .dropzone {
+      min-height: 120px;
+      border: 2px dashed var(--ow-border);
+      border-radius: var(--ow-radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--ow-text-dim);
+      padding: 16px;
+      cursor: default;
+      user-select: none;
+    }
+    .file-status { font-size: 13px; color: var(--ow-text-dim); }
+    .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--ow-border);
+      border-radius: var(--ow-radius);
+      background: var(--ow-bg);
+      font-size: 14px;
+    }
+    .list .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list .meta { color: var(--ow-text-dim); font-size: 12px; white-space: nowrap; }
+    .list .empty { color: var(--ow-text-dim); border-style: dashed; justify-content: center; }
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--ow-text-dim);
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .icon-btn:hover { color: var(--ow-error); background: var(--ow-surface-2); }
+    select.theme-select {
+      font: inherit;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--ow-radius);
+      border: 1px solid var(--ow-border);
+      background: var(--ow-surface);
+      color: var(--ow-text);
+    }
+    #toolbar-host { min-height: 56px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Officework — проверка Core</h1>
+
+    <!-- 4. Демо-тулбар -->
+    <div class="card">
+      <h2>Тулбар (OW.ui.toolbar)</h2>
+      <div id="toolbar-host"></div>
+    </div>
+
+    <!-- 5. Тема -->
+    <div class="card">
+      <h2>Тема (OW.ui.getTheme / setTheme)</h2>
+      <div class="row">
+        <label for="theme-select">Тема:</label>
+        <select id="theme-select" class="theme-select">
+          <option value="light">Светлая</option>
+          <option value="dark">Тёмная</option>
+          <option value="system">Системная</option>
+        </select>
+        <span class="file-status" id="theme-status"></span>
+      </div>
+    </div>
+
+    <!-- 1. Редактор и файловые операции -->
+    <div class="card">
+      <h2>Файлы (OW.fileio + OW.formats)</h2>
+      <textarea id="editor" placeholder="Введите текст документа…"></textarea>
+      <div class="row">
+        <button class="ow-btn ow-btn-primary" id="btn-save-as">Сохранить как .dcow</button>
+        <button class="ow-btn" id="btn-open">Открыть .dcow/.tcow/.scow</button>
+        <button class="ow-btn" id="btn-save" disabled>Сохранить в тот же файл</button>
+      </div>
+      <div class="file-status" id="file-status">Файл не открыт.</div>
+    </div>
+
+    <!-- 2 + 3. Зона drag-and-drop и контекстное меню -->
+    <div class="card">
+      <h2>Drag-and-drop (OW.fileio.makeDropZone) — правый клик по зоне открывает контекстное меню</h2>
+      <div class="dropzone" id="dropzone">Перетащите сюда файл .dcow, .tcow или .scow</div>
+    </div>
+
+    <!-- 3. Триггеры UI-компонентов -->
+    <div class="card">
+      <h2>UI-компоненты (OW.ui)</h2>
+      <div class="row">
+        <button class="ow-btn" id="btn-toast-info">Тост info</button>
+        <button class="ow-btn" id="btn-toast-success">Тост success</button>
+        <button class="ow-btn" id="btn-toast-error">Тост error</button>
+        <button class="ow-btn" id="btn-modal">Модалка</button>
+        <button class="ow-btn" id="btn-confirm">Confirm</button>
+        <button class="ow-btn" id="btn-prompt">Prompt</button>
+      </div>
+    </div>
+
+    <!-- 6. Черновики и последние файлы -->
+    <div class="card">
+      <h2>Черновики (OW.storage, автосохранение каждые 3 с)</h2>
+      <ul class="list" id="drafts-list"></ul>
+      <div class="row">
+        <button class="ow-btn" id="btn-clear-drafts">Удалить все черновики</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Последние файлы (OW.storage.getRecentFiles)</h2>
+      <ul class="list" id="recent-list"></ul>
+    </div>
+  </div>
+
+  <!-- Порядок подключения любой, модули независимы; здесь — по дереву. -->
+  <script src="Core/core.js"></script>
+  <script src="Core/storage.js"></script>
+  <script src="Core/fileio.js"></script>
+  <script src="Core/formats.js"></script>
+  <script src="Core/ui.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const { $, emit, on, formatDate } = OW.core;
+    const { toast, showModal, showConfirm, showPrompt, contextMenu, toolbar, registerShortcut, getTheme, setTheme } = OW.ui;
+    const { openFile, saveFile, saveFileAs, makeDropZone } = OW.fileio;
+    const { parse, serialize, FormatError, guessFormatByExtension } = OW.formats;
+
+    const editor = $('#editor');
+    const fileStatus = $('#file-status');
+    const ALL_EXTS = ['dcow', 'tcow', 'scow'];
+
+    /* ---------- Состояние текущего файла ---------- */
+
+    let currentHandle = null;      // FileSystemFileHandle | null (фолбэк-режим)
+    let currentFormatId = 'docconst';
+    let currentFileName = null;
+
+    function updateFileStatus() {
+      fileStatus.textContent = currentFileName
+        ? `Открыт: ${currentFileName} (формат ${currentFormatId})${currentHandle ? '' : ' — фолбэк-режим, «в тот же файл» недоступно'}`
+        : 'Файл не открыт.';
+      $('#btn-save').disabled = !currentHandle;
+    }
+
+    /* ---------- Сохранение / открытие ---------- */
+
+    async function saveAs() {
+      try {
+        const doc = { id: currentFormatId, meta: { createdWith: 'Officework demo' }, content: editor.value };
+        const ext = ALL_EXTS.find((e) => guessFormatByExtension(e) === currentFormatId) || 'dcow';
+        const suggestedName = (currentFileName || 'document') ;
+        const name = suggestedName.endsWith('.' + ext) ? suggestedName : 'document.' + ext;
+        const result = await saveFileAs({ content: serialize(doc), suggestedName: name, extensions: [ext] });
+        if (!result.ok) return; // ошибка уже показана через 'fileio:error'
+        currentHandle = result.handle;
+        currentFileName = name;
+        OW.storage.addRecentFile({ tool: currentFormatId, name, id: currentHandle ? currentHandle.name : name });
+        emit('file:saved', { name });
+        toast(`Сохранено: ${name}`, { type: 'success' });
+        updateFileStatus();
+        renderRecent();
+      } catch (err) {
+        handleFormatError(err);
+      }
+    }
+
+    async function saveToSameFile() {
+      if (!currentHandle) {
+        toast('В этом браузере нет handle файла — используйте «Сохранить как».', { type: 'info' });
+        return;
+      }
+      try {
+        const doc = { id: currentFormatId, meta: { createdWith: 'Officework demo' }, content: editor.value };
+        const result = await saveFile(currentHandle, { content: serialize(doc) });
+        if (result.ok) {
+          emit('file:saved', { name: currentHandle.name });
+          toast(`Сохранено в ${currentHandle.name}`, { type: 'success' });
+        }
+      } catch (err) {
+        handleFormatError(err);
+      }
+    }
+
+    async function openFromText(name, text) {
+      const ext = name.split('.').pop().toLowerCase();
+      try {
+        const doc = parse(text, ext);
+        currentFormatId = doc.id;
+        editor.value = typeof doc.content === 'string' ? doc.content : JSON.stringify(doc.content, null, 2);
+        currentFileName = name;
+        OW.storage.addRecentFile({ tool: doc.id, name, id: name });
+        emit('file:opened', { name, format: doc.id });
+        toast(`Открыт: ${name}`, { type: 'success' });
+        updateFileStatus();
+        renderRecent();
+      } catch (err) {
+        handleFormatError(err);
+      }
+    }
+
+    async function openViaDialog() {
+      try {
+        const result = await openFile({ extensions: ALL_EXTS, description: 'Документы Officework' });
+        currentHandle = result.handle || null;
+        await openFromText(result.name, result.content);
+      } catch (err) {
+        if (err && err.message && err.message.includes('отменено')) return;
+        toast(err.message || 'Не удалось открыть файл.', { type: 'error' });
+      }
+    }
+
+    /** Ошибки парсинга формата → тост; прочие ошибки — тоже тост. */
+    function handleFormatError(err) {
+      if (err instanceof FormatError) {
+        toast(`Ошибка формата (${err.code}): ${err.message}`, { type: 'error', duration: 5000 });
+      } else {
+        toast(err && err.message ? err.message : 'Неизвестная ошибка.', { type: 'error' });
+      }
+    }
+
+    /* ---------- Черновики и автосохранение ---------- */
+
+    const DRAFT_ID = 'demo-draft';
+    // Автосохранение: раз в 3 с + на скрытие вкладки и уход со страницы
+    // (visibilitychange hidden / beforeunload — внутри registerAutosave).
+    OW.storage.registerAutosave('demo:autosave', () => {
+      saveDemoDraft(); // дублируем черновик в IndexedDB
+      return { format: currentFormatId, text: editor.value };
+    }, 3000);
+    const draftTimer = setInterval(saveDemoDraft, 3000);
+
+    let lastSavedText = null;
+    async function saveDemoDraft() {
+      const text = editor.value;
+      if (text === lastSavedText) return;
+      lastSavedText = text;
+      const title = text.trim().split('\n')[0].slice(0, 40) || 'Без названия';
+      await OW.storage.saveDraft({ id: DRAFT_ID, tool: currentFormatId, title, content: text, updatedAt: Date.now() });
+      renderDrafts();
+    }
+
+    async function renderDrafts() {
+      const list = $('#drafts-list');
+      list.textContent = '';
+      const drafts = await OW.storage.listDrafts();
+      if (!drafts.length) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = 'Черновиков пока нет — начните печатать в поле выше.';
+        list.appendChild(li);
+        return;
+      }
+      drafts.forEach((draft) => {
+        const li = document.createElement('li');
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = draft.title || '(без названия)';
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = `${draft.tool} · ${formatDate(draft.updatedAt)}`;
+        const del = document.createElement('button');
+        del.className = 'icon-btn';
+        del.title = 'Удалить черновик';
+        del.setAttribute('aria-label', 'Удалить черновик');
+        del.textContent = '✕';
+        del.addEventListener('click', async () => {
+          await OW.storage.deleteDraft(draft.id);
+          toast('Черновик удалён', { type: 'info' });
+          renderDrafts();
+        });
+        li.appendChild(name);
+        li.appendChild(meta);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+    }
+
+    /* ---------- Последние файлы ---------- */
+
+    function renderRecent() {
+      const list = $('#recent-list');
+      list.textContent = '';
+      const recent = OW.storage.getRecentFiles(10);
+      if (!recent.length) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = 'Нет последних файлов.';
+        list.appendChild(li);
+        return;
+      }
+      recent.forEach((entry) => {
+        const li = document.createElement('li');
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = entry.name;
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = entry.tool;
+        li.appendChild(name);
+        li.appendChild(meta);
+        list.appendChild(li);
+      });
+    }
+
+    /* ---------- Тулбар + хоткеи ---------- */
+
+    const toolbarApi = toolbar($('#toolbar-host'), [
+      [
+        { icon: '✚', label: 'Новый', title: 'Очистить редактор', onClick: async () => {
+            if (editor.value && !(await showConfirm('Очистить текущий текст?'))) return;
+            editor.value = '';
+            currentHandle = null;
+            currentFileName = null;
+            updateFileStatus();
+            saveDemoDraft();
+          } },
+        { icon: '✎', label: 'Переименовать', title: 'Переименовать файл', onClick: async () => {
+            const name = await showPrompt('Имя файла:', { defaultValue: currentFileName || 'document.dcow' });
+            if (name) { currentFileName = name; updateFileStatus(); toast(`Имя изменено: ${name}`, { type: 'info' }); }
+          } },
+      ],
+      [
+        { icon: '↧', label: 'Открыть', title: 'Открыть файл', shortcut: 'Mod+O', onClick: openViaDialog },
+        { icon: '↥', label: 'Сохранить', title: 'Сохранить в тот же файл', shortcut: 'Mod+S', onClick: saveToSameFile },
+      ],
+      [
+        { icon: '☰', label: 'Меню', title: 'Контекстное меню', onClick: (e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            contextMenu(rect.left, rect.bottom + 4, menuItems());
+          } },
+      ],
+    ]);
+
+    registerShortcut('Mod+S', () => { $('#btn-save').click(); });
+    registerShortcut('Mod+O', openViaDialog);
+    registerShortcut('F5', (e) => toast('F5 перехвачен Core-хоткеем', { type: 'info' }));
+
+    /* ---------- Тема ---------- */
+
+    const themeSelect = $('#theme-select');
+    themeSelect.value = getTheme();
+    const themeStatus = $('#theme-status');
+    function updateThemeStatus() {
+      const t = getTheme();
+      const resolved = document.documentElement.getAttribute('data-theme');
+      themeStatus.textContent = t === 'system' ? `системная → ${resolved}` : t;
+    }
+    themeSelect.addEventListener('change', () => { setTheme(themeSelect.value); updateThemeStatus(); });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeStatus);
+    updateThemeStatus();
+
+    /* ---------- Drop zone и контекстное меню ---------- */
+
+    makeDropZone($('#dropzone'), {
+      extensions: ALL_EXTS,
+      onFile: (file) => openFromText(file.name, file.content),
+    });
+
+    function menuItems() {
+      return [
+        { label: 'Открыть файл…', icon: '↧', shortcut: 'Mod+O', onClick: openViaDialog },
+        { label: 'Сохранить как…', icon: '↥', onClick: saveAs },
+        'separator',
+        { label: 'Вставить пример текста', onClick: () => {
+            editor.value = 'Пример документа Officework.\nСохраните меня как .dcow!';
+            saveDemoDraft();
+            toast('Пример вставлен', { type: 'success' });
+          } },
+        { label: 'Показать форматы', onClick: () => {
+            const body = document.createElement('div');
+            OW.formats.listFormats().forEach((f) => {
+              const p = document.createElement('p');
+              p.textContent = `${f.id} — .${f.extension}, версия ${f.latestVersion}, ${f.mimeType}`;
+              body.appendChild(p);
+            });
+            showModal({ title: 'Зарегистрированные форматы', body, actions: [{ label: 'Закрыть', kind: 'primary' }] });
+          } },
+        'separator',
+        { label: 'Недоступный пункт', disabled: true },
+      ];
+    }
+
+    $('#dropzone').addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      contextMenu(e.clientX, e.clientY, menuItems());
+    });
+
+    /* ---------- Кнопки-триггеры ---------- */
+
+    $('#btn-save-as').addEventListener('click', saveAs);
+    $('#btn-open').addEventListener('click', openViaDialog);
+    $('#btn-save').addEventListener('click', saveToSameFile);
+
+    $('#btn-toast-info').addEventListener('click', () => toast('Информационное сообщение', { type: 'info' }));
+    $('#btn-toast-success').addEventListener('click', () => toast('Операция выполнена успешно', { type: 'success' }));
+    $('#btn-toast-error').addEventListener('click', () => toast('Что-то пошло не так', { type: 'error' }));
+
+    $('#btn-modal').addEventListener('click', () => {
+      showModal({
+        title: 'Демо-модалка',
+        body: 'Это окно: закрывается по Esc, клику по оверлею и кнопкам. Фокус внутри ловушкой, при закрытии возвращается на вызывающий элемент.',
+        actions: [
+          { label: 'Показать тост', onClick: () => toast('Тост из модалки', { type: 'success' }) },
+          { label: 'Закрыть', kind: 'primary' },
+        ],
+      });
+    });
+
+    $('#btn-confirm').addEventListener('click', async () => {
+      const ok = await showConfirm('Удалить все черновики? Действие необратимо.', { danger: true });
+      toast(ok ? 'Подтверждено — удаляем…' : 'Отменено', { type: ok ? 'success' : 'info' });
+      if (ok) { await OW.storage.deleteAllDrafts(); renderDrafts(); }
+    });
+
+    $('#btn-prompt').addEventListener('click', async () => {
+      const value = await showPrompt('Введите заголовок документа:', { defaultValue: 'Мой документ' });
+      if (value !== null) toast(`Введено: ${value}`, { type: 'success' });
+    });
+
+    $('#btn-clear-drafts').addEventListener('click', async () => {
+      if (await showConfirm('Удалить все черновики?', { danger: true })) {
+        await OW.storage.deleteAllDrafts();
+        renderDrafts();
+      }
+    });
+
+    /* ---------- Ошибки fileio → тосты ---------- */
+
+    on('fileio:error', ({ message }) => toast(message, { type: 'error', duration: 5000 }));
+
+    /* ---------- Инициализация ---------- */
+
+    updateFileStatus();
+    renderDrafts();
+    renderRecent();
+  })();
+  </script>
+</body>
+</html>
