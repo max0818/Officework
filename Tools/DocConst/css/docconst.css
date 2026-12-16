@@ -1,0 +1,14 @@
+.stub-editor-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 400px;
+  padding: 24px;
+  border: none;
+  resize: none;
+  background: var(--surface);
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.stub-editor-textarea:focus { outline: none; }
