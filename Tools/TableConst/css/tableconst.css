@@ -1,0 +1,162 @@
+/* Перебиваем overflow у общего контейнера — скролл живёт внутри .table-scroll */
+.editor-container {
+  overflow: hidden;
+}
+
+.table-editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- Toolbar ---------- */
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.table-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  user-select: none;
+  cursor: pointer;
+}
+.table-tb-btn:hover { background: var(--surface-hover); color: var(--text); }
+.table-tb-btn:active { background: var(--surface-active); }
+
+.table-tb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 6px;
+}
+
+/* ---------- Grid ---------- */
+
+.table-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  background: var(--bg);
+}
+
+.table-wrap {
+  display: inline-block;
+  min-width: 100%;
+}
+
+table.table-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  background: var(--surface);
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---------- Cells ---------- */
+
+.cell {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 8px;
+  height: 30px;
+  vertical-align: top;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+  overflow: hidden;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.cell:focus {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  position: relative;
+  z-index: 1;
+}
+
+.cell.selected {
+  background: var(--accent-soft);
+}
+
+/* ---------- Headers ---------- */
+
+.col-header,
+.row-header,
+.corner {
+  background: var(--surface-hover);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+  user-select: none;
+  padding: 0;
+}
+
+.col-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 28px;
+  cursor: pointer;
+}
+.col-header.selected { background: var(--accent-soft); color: var(--accent); }
+
+.row-header {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 40px;
+  min-width: 40px;
+  cursor: pointer;
+}
+.row-header.selected { background: var(--accent-soft); color: var(--accent); }
+
+.corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 40px;
+  min-width: 40px;
+}
+
+/* ---------- Resize handle ---------- */
+
+.col-resize {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 4;
+}
+.col-resize:hover {
+  background: var(--accent);
+}
+
+/* Убеждаемся, что sticky-элементы содержат resize handle */
+.col-header { position: sticky; }
