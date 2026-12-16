@@ -6,7 +6,8 @@
 .doc-editor {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
 /* ---------- Toolbar ---------- */
@@ -40,6 +41,11 @@
 }
 .doc-tb-btn:hover { background: var(--surface-hover); color: var(--text); }
 .doc-tb-btn:active { background: var(--surface-active); }
+
+.doc-tb-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 
 .doc-tb-sep {
   width: 1px;
@@ -84,11 +90,20 @@
 .doc-content h3 { font-size: 1.25em; font-weight: 600; margin: 0.8em 0 0.4em;  line-height: 1.3;  }
 .doc-content p  { margin: 0.6em 0; }
 
-.doc-content ul,
-.doc-content ol {
+.doc-content ul {
+  list-style: disc;
   padding-left: 1.5em;
   margin: 0.6em 0;
 }
+.doc-content ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+  margin: 0.6em 0;
+}
+.doc-content ul ul { list-style: circle; }
+.doc-content ul ol { list-style: decimal; }
+.doc-content ol ul { list-style: circle; }
+.doc-content ol ol { list-style: decimal; }
 .doc-content li { margin: 0.25em 0; }
 
 .doc-content blockquote {

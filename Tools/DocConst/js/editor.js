@@ -4,9 +4,11 @@
   O.editors.doc = {
     create: function (ctx) {
       let editorEl = null;
+      let toolbarEl = null;
       let undoStack = null;
       let lastSnapshot = '';
       let pendingPushTimer = null;
+      let selectionListener = null;
 
       // ---------- Snapshot helpers ----------
 
@@ -21,7 +23,6 @@
           pendingPushTimer = null;
         }
         editorEl.innerHTML = html || '';
-        // Читаем нормализованное значение — чтобы сравнения работали
         lastSnapshot = editorEl.innerHTML;
       }
 
@@ -56,7 +57,6 @@
         schedulePush();
       }
 
-      // Markdown-шорткаты в начале абзаца: "# ", "## ", "### ", "> "
       function maybeConvertShortcut() {
         const sel = window.getSelection();
         if (!sel.rangeCount || !sel.isCollapsed) return;
@@ -65,14 +65,13 @@
         const node = range.startContainer;
         if (node.nodeType !== 3) return;
 
-        // Ищем ближайший блочный элемент (до contenteditable)
         let block = node.parentElement;
         while (block && block !== editorEl &&
                !/^(P|H1|H2|H3|H4|H5|H6|LI|BLOCKQUOTE|PRE|DIV)$/.test(block.tagName)) {
           block = block.parentElement;
         }
         if (!block || block === editorEl) return;
-        if (block.tagName !== 'P') return; // конвертируем только из <p>
+        if (block.tagName !== 'P') return;
 
         const text = block.textContent;
         const patterns = [
@@ -84,7 +83,6 @@
 
         for (let i = 0; i < patterns.length; i++) {
           if (patterns[i].re.test(text)) {
-            // Очищаем <p>, ставим курсор внутрь, применяем formatBlock
             block.textContent = '';
             const r = document.createRange();
             r.setStart(block, 0);
@@ -94,6 +92,7 @@
             document.execCommand('formatBlock', false, '<' + patterns[i].tag + '>');
             pushSnapshot();
             ctx.notifyChange();
+            updateToolbarState();
             return;
           }
         }
@@ -104,8 +103,8 @@
       function formatBlock(tag) {
         const sel = window.getSelection();
         if (!sel.rangeCount) return;
+        editorEl.focus();
 
-        // Определяем текущий блок для toggle-поведения
         let node = sel.anchorNode;
         let current = null;
         while (node && node !== editorEl) {
@@ -119,16 +118,76 @@
 
         const target = current === tag ? 'p' : tag;
         document.execCommand('formatBlock', false, '<' + target + '>');
-        editorEl.focus();
         pushSnapshot();
         ctx.notifyChange();
+        updateToolbarState();
       }
 
-      function exec(cmd) {
-        document.execCommand(cmd, false, null);
+      // ---------- Lists ----------
+
+      function findListAncestor(node) {
+        while (node && node !== editorEl) {
+          if (node.nodeType === 1 && (node.tagName === 'UL' || node.tagName === 'OL')) {
+            return node;
+          }
+          node = node.parentNode;
+        }
+        return null;
+      }
+
+      function toggleList(type) {
+        const sel = window.getSelection();
+        if (!sel.rangeCount) return;
         editorEl.focus();
+
+        const targetTag = type === 'ul' ? 'UL' : 'OL';
+        const targetCmd = type === 'ul' ? 'insertUnorderedList' : 'insertOrderedList';
+
+        const list = findListAncestor(sel.anchorNode);
+
+        if (list && list.tagName === targetTag) {
+          // Активная кнопка → снимаем список
+          document.execCommand(targetCmd);
+        } else if (list) {
+          // Другой тип списка → конвертируем DOM-заменой
+          const newList = document.createElement(targetTag.toLowerCase());
+          while (list.firstChild) newList.appendChild(list.firstChild);
+          list.parentNode.replaceChild(newList, list);
+        } else {
+          // Нет списка → создаём
+          document.execCommand(targetCmd);
+        }
+
         pushSnapshot();
         ctx.notifyChange();
+        updateToolbarState();
+      }
+
+      // ---------- Toolbar state ----------
+
+      function updateToolbarState() {
+        if (!editorEl || !toolbarEl) return;
+        const sel = window.getSelection();
+        if (!sel.rangeCount) return;
+
+        let node = sel.anchorNode;
+        const tags = {};
+        while (node && node !== editorEl) {
+          if (node.nodeType === 1) tags[node.tagName] = true;
+          node = node.parentNode;
+        }
+
+        O.dom.qsa('.doc-tb-btn', toolbarEl).forEach(function (btn) {
+          const cmd = btn.getAttribute('data-cmd');
+          const active =
+            (cmd === 'ul'    && tags.UL) ||
+            (cmd === 'ol'    && tags.OL) ||
+            (cmd === 'h1'    && tags.H1) ||
+            (cmd === 'h2'    && tags.H2) ||
+            (cmd === 'h3'    && tags.H3) ||
+            (cmd === 'quote' && tags.BLOCKQUOTE);
+          btn.classList.toggle('active', !!active);
+        });
       }
 
       // ---------- Images ----------
@@ -152,7 +211,6 @@
           range.deleteContents();
           range.insertNode(wrapper);
 
-          // Пустой абзац после — чтобы курсор мог «выйти» из-под картинки
           const p = document.createElement('p');
           p.innerHTML = '<br>';
           if (wrapper.parentNode) {
@@ -173,6 +231,7 @@
 
         pushSnapshot();
         ctx.notifyChange();
+        updateToolbarState();
       }
 
       function handleImageFiles(files) {
@@ -204,9 +263,7 @@
         if (images.length > 0) {
           e.preventDefault();
           handleImageFiles(images);
-          return;
         }
-        // Текст/HTML — пусть обрабатывает браузер нативно
       }
 
       function onDrop(e) {
@@ -220,7 +277,6 @@
 
         e.preventDefault();
 
-        // Пытаемся поставить курсор в точку drop
         let range = null;
         if (document.caretRangeFromPoint) {
           range = document.caretRangeFromPoint(e.clientX, e.clientY);
@@ -241,9 +297,7 @@
         handleImageFiles(images);
       }
 
-      function onDragOver(e) {
-        e.preventDefault();
-      }
+      function onDragOver(e) { e.preventDefault(); }
 
       // ---------- Toolbar ----------
 
@@ -251,18 +305,15 @@
         const tb = O.dom.el('div', { className: 'doc-toolbar' });
 
         const buttons = [
-          { cmd: 'bold',     label: '<b>B</b>',      title: 'Жирный (Ctrl+B)' },
-          { cmd: 'italic',   label: '<i>I</i>',      title: 'Курсив (Ctrl+I)' },
+          { cmd: 'h1',    label: 'H1',            title: 'Заголовок 1' },
+          { cmd: 'h2',    label: 'H2',            title: 'Заголовок 2' },
+          { cmd: 'h3',    label: 'H3',            title: 'Заголовок 3' },
           { sep: true },
-          { cmd: 'h1',       label: 'H1',            title: 'Заголовок 1' },
-          { cmd: 'h2',       label: 'H2',            title: 'Заголовок 2' },
-          { cmd: 'h3',       label: 'H3',            title: 'Заголовок 3' },
+          { cmd: 'ul',    label: '• Список',      title: 'Маркированный список' },
+          { cmd: 'ol',    label: '1. Список',     title: 'Нумерованный список' },
+          { cmd: 'quote', label: '“ Цитата',      title: 'Цитата' },
           { sep: true },
-          { cmd: 'ul',       label: '• Список',      title: 'Маркированный список' },
-          { cmd: 'ol',       label: '1. Список',     title: 'Нумерованный список' },
-          { cmd: 'quote',    label: '“ Цитата',      title: 'Цитата' },
-          { sep: true },
-          { cmd: 'image',    label: '🖼 Картинка',    title: 'Вставить изображение' }
+          { cmd: 'image', label: '🖼 Картинка',    title: 'Вставить изображение' }
         ];
 
         buttons.forEach(function (b) {
@@ -273,41 +324,25 @@
           const btn = O.dom.el('button', {
             type: 'button',
             className: 'doc-tb-btn',
+            'data-cmd': b.cmd,
             innerHTML: b.label,
             title: b.title
           });
-          // Ключевая вещь: не даём кнопке забрать фокус — иначе потеряется выделение
           btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
           btn.addEventListener('click', function () { handleToolbarClick(b.cmd); });
           tb.appendChild(btn);
         });
 
+        toolbarEl = tb;
         return tb;
       }
 
       function handleToolbarClick(cmd) {
         switch (cmd) {
-          case 'bold':
-          case 'italic':
-            exec(cmd);
-            break;
-          case 'h1':
-          case 'h2':
-          case 'h3':
-            formatBlock(cmd);
-            break;
-          case 'quote':
-            formatBlock('blockquote');
-            break;
-          case 'ul':
-            exec('insertUnorderedList');
-            break;
-          case 'ol':
-            exec('insertOrderedList');
-            break;
-          case 'image':
-            pickImage();
-            break;
+          case 'h1': case 'h2': case 'h3': formatBlock(cmd); break;
+          case 'quote':                    formatBlock('blockquote'); break;
+          case 'ul': case 'ol':            toggleList(cmd); break;
+          case 'image':                    pickImage(); break;
         }
       }
 
@@ -344,7 +379,6 @@
           });
           editorEl.innerHTML = initialHtml;
 
-          // Нормализованный стартовый снапшот
           lastSnapshot = editorEl.innerHTML;
           undoStack.push(lastSnapshot);
 
@@ -358,6 +392,12 @@
           editorEl.addEventListener('paste', onPaste);
           editorEl.addEventListener('drop', onDrop);
           editorEl.addEventListener('dragover', onDragOver);
+
+          selectionListener = function () {
+            if (document.activeElement !== editorEl) return;
+            updateToolbarState();
+          };
+          document.addEventListener('selectionchange', selectionListener);
         },
 
         getContent: function () {
@@ -370,6 +410,7 @@
           if (prev !== null) {
             setHtml(prev);
             ctx.notifyChange();
+            updateToolbarState();
             return true;
           }
           return false;
@@ -380,13 +421,19 @@
           if (next !== null) {
             setHtml(next);
             ctx.notifyChange();
+            updateToolbarState();
             return true;
           }
           return false;
         },
 
         destroy: function () {
+          if (selectionListener) {
+            document.removeEventListener('selectionchange', selectionListener);
+            selectionListener = null;
+          }
           editorEl = null;
+          toolbarEl = null;
           undoStack = null;
           if (pendingPushTimer) {
             clearTimeout(pendingPushTimer);
