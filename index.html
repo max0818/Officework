@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="Core/css/components.css">
   <link rel="stylesheet" href="Hub/css/hub.css">
   <script>
+    // Раннее применение темы и языка до отрисовки — чтобы не было "мигания"
     (function () {
       try {
         var mode = JSON.parse(localStorage.getItem('ow:theme') || '"auto"');
@@ -60,13 +61,26 @@
     </main>
   </div>
 
+  <!-- Core: базовые -->
   <script src="Core/js/namespace.js"></script>
   <script src="Core/js/dom.js"></script>
   <script src="Core/js/icons.js"></script>
+  <script src="Core/js/media.js"></script>
   <script src="Core/js/settings.js"></script>
   <script src="Core/js/theme.js"></script>
   <script src="Core/js/i18n.js"></script>
+
+  <!-- Core: хранилище и утилиты -->
+  <script src="Core/js/db.js"></script>
+  <script src="Core/js/fileManager.js"></script>
+  <script src="Core/js/undo.js"></script>
+  <script src="Core/js/hotkeys.js"></script>
+  <script src="Core/js/router.js"></script>
+  <script src="Core/js/search.js"></script>
+  <script src="Core/js/importExport.js"></script>
   <script src="Core/js/ui.js"></script>
+
+  <!-- Хаб -->
   <script src="Hub/js/hub.js"></script>
 </body>
 </html>
