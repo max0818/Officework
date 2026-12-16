@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DocConst — Officework</title>
+  <title>SlideConst — Officework</title>
   <link rel="stylesheet" href="../../Core/css/reset.css">
   <link rel="stylesheet" href="../../Core/css/theme.css">
   <link rel="stylesheet" href="../../Core/css/components.css">
+  <link rel="stylesheet" href="../../Core/css/editor.css">
+  <link rel="stylesheet" href="css/slideconst.css">
   <script>
     (function () {
       try {
@@ -17,20 +19,95 @@
         document.documentElement.setAttribute('data-theme', actual);
         document.documentElement.setAttribute('data-theme-mode', mode);
       } catch (e) {}
+      try {
+        var lang = JSON.parse(localStorage.getItem('ow:lang') || '"ru"');
+        document.documentElement.setAttribute('lang', lang);
+      } catch (e) {}
     })();
   </script>
-  <style>
-    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .stub { text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center; }
-    .stub h1 { font-size: 28px; letter-spacing: -0.02em; }
-    .stub p { color: var(--text-secondary); max-width: 360px; }
-  </style>
 </head>
 <body>
-  <div class="stub">
-    <h1>DocConst</h1>
-    <p>Инструмент в разработке. Здесь появится редактор документов.</p>
-    <a href="../../index.html" class="btn btn-secondary">← Назад в хаб</a>
+  <div class="tool-app">
+    <header class="tool-header">
+      <a href="../../index.html" class="icon-btn" data-icon="back" title="Назад в хаб"></a>
+      <h1 class="tool-title" data-i18n="tool.slide">SlideConst</h1>
+      <div class="tool-header-actions">
+        <button class="btn btn-secondary" id="btn-import">
+          <span class="btn-icon"></span>
+          <span data-i18n="action.import">Импорт</span>
+        </button>
+        <button class="btn btn-secondary" id="btn-export">
+          <span class="btn-icon"></span>
+          <span data-i18n="action.export">Экспорт</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="tool-body">
+      <aside class="tool-sidebar" id="sidebar"></aside>
+
+      <main class="tool-main">
+        <div id="list-view">
+          <div class="tool-toolbar">
+            <div class="tool-toolbar-search">
+              <span class="tool-toolbar-search-icon" data-icon="search"></span>
+              <input type="text" class="input" id="search-input" data-i18n-placeholder="search.placeholder" placeholder="Поиск…">
+              <button class="tool-toolbar-search-clear" id="search-clear" data-icon="x" title="Очистить"></button>
+            </div>
+            <select id="search-mode">
+              <option value="name" data-i18n="search.byName">По имени</option>
+              <option value="content" data-i18n="search.byContent">По содержимому</option>
+            </select>
+            <select id="sort-by">
+              <option value="updatedAt" data-i18n="sort.byDate">По дате</option>
+              <option value="name" data-i18n="sort.byName">По имени</option>
+              <option value="size" data-i18n="sort.bySize">По размеру</option>
+            </select>
+            <button class="icon-btn" id="sort-order" title="Порядок сортировки"></button>
+            <button class="btn btn-primary" id="btn-new-file">
+              <span data-icon="plus"></span>
+              <span data-i18n="action.create">Создать</span>
+            </button>
+          </div>
+          <div class="tiles-grid" id="tiles-grid"></div>
+        </div>
+
+        <div id="editor-view" hidden>
+          <div class="editor-view">
+            <div class="editor-toolbar">
+              <button class="btn btn-ghost" id="btn-editor-back">
+                <span data-icon="back"></span>
+                <span data-i18n="action.toList">К списку</span>
+              </button>
+              <input type="text" class="editor-name-input" id="editor-name-input" data-i18n-placeholder="editor.namePlaceholder">
+              <span class="editor-save-status" id="editor-save-status"></span>
+            </div>
+            <div class="editor-container" id="editor-container"></div>
+          </div>
+        </div>
+      </main>
+    </div>
   </div>
+
+  <script src="../../Core/js/namespace.js"></script>
+  <script src="../../Core/js/dom.js"></script>
+  <script src="../../Core/js/icons.js"></script>
+  <script src="../../Core/js/media.js"></script>
+  <script src="../../Core/js/settings.js"></script>
+  <script src="../../Core/js/theme.js"></script>
+  <script src="../../Core/js/i18n.js"></script>
+  <script src="../../Core/js/db.js"></script>
+  <script src="../../Core/js/fileManager.js"></script>
+  <script src="../../Core/js/undo.js"></script>
+  <script src="../../Core/js/hotkeys.js"></script>
+  <script src="../../Core/js/router.js"></script>
+  <script src="../../Core/js/search.js"></script>
+  <script src="../../Core/js/importExport.js"></script>
+  <script src="../../Core/js/ui.js"></script>
+  <script src="../../Core/js/toolShell.js"></script>
+
+  <script src="js/format.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/slideconst.js"></script>
 </body>
 </html>

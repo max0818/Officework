@@ -1,0 +1,254 @@
+/* Перебиваем overflow у общего контейнера */
+.editor-container {
+  overflow: hidden;
+}
+
+.slide-editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  outline: none;
+}
+
+/* ---------- Toolbar ---------- */
+
+.slide-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.slide-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+  user-select: none;
+}
+.slide-tb-btn:hover { background: var(--surface-hover); color: var(--text); }
+.slide-tb-btn:active { background: var(--surface-active); }
+.slide-tb-btn-danger { color: var(--danger); }
+.slide-tb-btn-danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+.slide-tb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 6px;
+}
+
+/* ---------- Body layout ---------- */
+
+.slide-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.slide-list {
+  width: 200px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
+  padding: 12px 8px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slide-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--surface-hover);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+.slide-add-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.slide-add-btn svg { width: 14px; height: 14px; }
+
+.slide-thumb {
+  position: relative;
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.slide-thumb:hover { background: var(--surface-hover); }
+.slide-thumb.active { border-color: var(--accent); background: var(--accent-soft); }
+
+.slide-thumb-num {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  z-index: 2;
+}
+
+.slide-thumb-inner {
+  width: 160px;
+  height: 90px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+.slide-thumb-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* Мини-элементы превью (без интерактива) */
+.slide-thumb-canvas .slide-element {
+  pointer-events: none;
+  user-select: none;
+}
+.slide-thumb-canvas .slide-element-handle,
+.slide-thumb-canvas .slide-element-rotate {
+  display: none;
+}
+
+/* ---------- Main canvas ---------- */
+
+.slide-main {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+.slide-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+
+.slide-canvas {
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  background: #ffffff;
+  box-shadow: var(--shadow-lg);
+  transform-origin: center center;
+  flex-shrink: 0;
+  /* transform-origin: center center — при scale() центр остаётся на месте, что хорошо */
+}
+
+/* ---------- Elements ---------- */
+
+.slide-element {
+  position: absolute;
+  cursor: move;
+  user-select: none;
+  transform-origin: center center;
+  box-sizing: border-box;
+}
+
+.slide-element.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.slide-element-text {
+  width: 100%;
+  height: 100%;
+  padding: 6px 8px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  outline: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.3;
+  box-sizing: border-box;
+  cursor: move;
+}
+
+.slide-element-text[contenteditable="true"] {
+  cursor: text;
+  background: rgba(255, 255, 255, 0.9);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.slide-element-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Handles ---------- */
+
+.slide-element-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  z-index: 2;
+}
+.slide-element-handle.tl { top: -6px; left: -6px; cursor: nwse-resize; }
+.slide-element-handle.tr { top: -6px; right: -6px; cursor: nesw-resize; }
+.slide-element-handle.bl { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.slide-element-handle.br { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+.slide-element-rotate {
+  position: absolute;
+  bottom: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  cursor: grab;
+  z-index: 2;
+  box-shadow: var(--shadow-sm);
+}
+.slide-element-rotate:hover { background: var(--accent-hover); }
+
+/* Показываем handles только у выделенного элемента */
+.slide-element:not(.selected) .slide-element-handle,
+.slide-element:not(.selected) .slide-element-rotate {
+  display: none;
+}
