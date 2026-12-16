@@ -60,7 +60,7 @@
         }
       }
 
-      // ---------- Render ----------
+      // ---------- Helpers ----------
 
       function cellAt(r, c) {
         return tableEl.querySelector(
@@ -68,10 +68,43 @@
         );
       }
 
+      function isInSelection(r, c) {
+        if (!selection) return false;
+        return r >= selection.r1 && r <= selection.r2 &&
+               c >= selection.c1 && c <= selection.c2;
+      }
+
+      function isMultiSelection() {
+        return selection &&
+          (selection.r1 !== selection.r2 || selection.c1 !== selection.c2);
+      }
+
+      function normalizeSelection(a, b) {
+        return {
+          r1: Math.min(a.r, b.r),
+          c1: Math.min(a.c, b.c),
+          r2: Math.max(a.r, b.r),
+          c2: Math.max(a.c, b.c)
+        };
+      }
+
+      function getSelectionKind() {
+        if (!selection) return 'none';
+        const spanRows = selection.r2 - selection.r1 + 1;
+        const spanCols = selection.c2 - selection.c1 + 1;
+        const totalRows = data.rows.length;
+        const totalCols = data.columns.length;
+        if (spanRows === 1 && spanCols === totalCols) return 'row';
+        if (spanCols === 1 && spanRows === totalRows) return 'col';
+        if (spanRows === 1 && spanCols === 1) return 'cell';
+        return 'range';
+      }
+
+      // ---------- Render ----------
+
       function applySelectionStyles() {
         if (!tableEl) return;
 
-        // Снимаем все выделения
         tableEl.querySelectorAll('.cell.selected, th.selected')
           .forEach(function (el) { el.classList.remove('selected'); });
 
@@ -84,7 +117,6 @@
           }
         }
 
-        // Подсветка заголовков, если выделены целые строки/столбцы
         if (selection.c1 === 0 && selection.c2 === data.columns.length - 1) {
           for (let r = selection.r1; r <= selection.r2; r++) {
             const th = tableEl.querySelector('.row-header[data-row-idx="' + r + '"]');
@@ -102,14 +134,13 @@
       function renderTable() {
         if (!editorEl) return;
 
-        // Сохраняем позицию скролла
         const scrollEl = editorEl.querySelector('.table-scroll');
         const scrollTop = scrollEl ? scrollEl.scrollTop : 0;
         const scrollLeft = scrollEl ? scrollEl.scrollLeft : 0;
 
         tableEl.innerHTML = '';
 
-        // Header row
+        // --- Header row ---
         const thead = document.createElement('thead');
         const headRow = document.createElement('tr');
 
@@ -136,13 +167,24 @@
             applySelectionStyles();
           });
 
+          th.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+            if (!selection || selection.c1 !== cIdx || selection.c2 !== cIdx ||
+                selection.r1 !== 0 || selection.r2 !== data.rows.length - 1) {
+              selection = { r1: 0, c1: cIdx, r2: data.rows.length - 1, c2: cIdx };
+              activeCell = { r: 0, c: cIdx };
+              applySelectionStyles();
+            }
+            showColContextMenu(e.clientX, e.clientY, cIdx);
+          });
+
           headRow.appendChild(th);
         });
 
         thead.appendChild(headRow);
         tableEl.appendChild(thead);
 
-        // Body
+        // --- Body ---
         const tbody = document.createElement('tbody');
 
         data.rows.forEach(function (row, rIdx) {
@@ -157,6 +199,16 @@
             activeCell = { r: rIdx, c: 0 };
             applySelectionStyles();
           });
+          rowHeader.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+            if (!selection || selection.r1 !== rIdx || selection.r2 !== rIdx ||
+                selection.c1 !== 0 || selection.c2 !== data.columns.length - 1) {
+              selection = { r1: rIdx, c1: 0, r2: rIdx, c2: data.columns.length - 1 };
+              activeCell = { r: rIdx, c: 0 };
+              applySelectionStyles();
+            }
+            showRowContextMenu(e.clientX, e.clientY, rIdx);
+          });
           tr.appendChild(rowHeader);
 
           data.columns.forEach(function (col, cIdx) {
@@ -170,6 +222,16 @@
 
             td.addEventListener('mousedown', function (e) {
               onCellMouseDown(e, rIdx, cIdx);
+            });
+
+            td.addEventListener('contextmenu', function (e) {
+              e.preventDefault();
+              if (!selection || !isInSelection(rIdx, cIdx)) {
+                selection = { r1: rIdx, c1: cIdx, r2: rIdx, c2: cIdx };
+                activeCell = { r: rIdx, c: cIdx };
+                applySelectionStyles();
+              }
+              showCellContextMenu(e.clientX, e.clientY, rIdx, cIdx);
             });
 
             tr.appendChild(td);
@@ -189,35 +251,20 @@
 
       // ---------- Mouse selection ----------
 
-      function isInSelection(r, c) {
-        if (!selection) return false;
-        return r >= selection.r1 && r <= selection.r2 &&
-               c >= selection.c1 && c <= selection.c2;
-      }
-
-      function isMultiSelection() {
-        return selection &&
-          (selection.r1 !== selection.r2 || selection.c1 !== selection.c2);
-      }
-
-      function normalizeSelection(a, b) {
-        return {
-          r1: Math.min(a.r, b.r),
-          c1: Math.min(a.c, b.c),
-          r2: Math.max(a.r, b.r),
-          c2: Math.max(a.c, b.c)
-        };
-      }
-
       function onCellMouseDown(e, rIdx, cIdx) {
         if (e.button !== 0) return;
 
-        // Клик внутри активного multi-выделения — снимаем и даём обычное редактирование
-        if (isMultiSelection() && isInSelection(rIdx, cIdx)) {
+        // Клик по любой ячейке — предыдущее выделение сбрасывается
+        if (selection) {
+          if (isMultiSelection() && isInSelection(rIdx, cIdx)) {
+            // Клик внутри активного диапазона — снимаем выделение, даём редактировать
+            selection = null;
+            applySelectionStyles();
+            dragging = false;
+            return;
+          }
           selection = null;
           applySelectionStyles();
-          dragging = false;
-          return;
         }
 
         dragging = true;
@@ -364,7 +411,7 @@
         }
       }
 
-      // ---------- Copy / Cut / Paste (TSV) ----------
+      // ---------- Clipboard (TSV) ----------
 
       function getSelectionTSV() {
         const lines = [];
@@ -381,41 +428,30 @@
         return lines.join('\n');
       }
 
+      function hasNativeTextSelection() {
+        const sel = window.getSelection();
+        return !!(sel && !sel.isCollapsed && sel.toString().length > 0);
+      }
+
       function onEditorCopy(e) {
-        if (!isMultiSelection()) return;
+        if (!selection) return;
+        if (!isMultiSelection() && hasNativeTextSelection()) return; // пусть браузер копирует текст внутри ячейки
         e.preventDefault();
         e.clipboardData.setData('text/plain', getSelectionTSV());
       }
 
       function onEditorCut(e) {
-        if (!isMultiSelection()) return;
+        if (!selection) return;
+        if (!isMultiSelection() && hasNativeTextSelection()) return;
         e.preventDefault();
         e.clipboardData.setData('text/plain', getSelectionTSV());
-
-        for (let r = selection.r1; r <= selection.r2; r++) {
-          for (let c = selection.c1; c <= selection.c2; c++) {
-            const colId = data.columns[c].id;
-            data.rows[r].cells[colId] = '';
-          }
-        }
-        renderTable();
-        pushSnapshot();
-        ctx.notifyChange();
+        clearSelectionCells();
       }
 
-      function onEditorPaste(e) {
-        if (!activeCell && !selection) return;
-        e.preventDefault();
-
-        const text = (e.clipboardData || window.clipboardData).getData('text/plain');
-        if (!text) return;
-
+      function applyPaste(text, startR, startC) {
         const rowsArr = text.split(/\r?\n/).map(function (line) {
           return line.split('\t');
         });
-
-        const startR = selection ? selection.r1 : activeCell.r;
-        const startC = selection ? selection.c1 : activeCell.c;
 
         const maxCols = Math.max.apply(null, rowsArr.map(function (r) { return r.length; }));
         const needRows = startR + rowsArr.length;
@@ -428,12 +464,10 @@
           for (let j = 0; j < rowsArr[i].length; j++) {
             const r = startR + i;
             const c = startC + j;
-            const colId = data.columns[c].id;
-            data.rows[r].cells[colId] = rowsArr[i][j];
+            data.rows[r].cells[data.columns[c].id] = rowsArr[i][j];
           }
         }
 
-        // Выделим вставленную область
         selection = {
           r1: startR, c1: startC,
           r2: startR + rowsArr.length - 1,
@@ -446,18 +480,53 @@
         ctx.notifyChange();
       }
 
+      function onEditorPaste(e) {
+        if (!activeCell && !selection) return;
+        e.preventDefault();
+
+        const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+        if (!text) return;
+
+        const startR = selection ? selection.r1 : activeCell.r;
+        const startC = selection ? selection.c1 : activeCell.c;
+        applyPaste(text, startR, startC);
+      }
+
       // ---------- Structural ops ----------
+
+      function insertRowAt(index) {
+        data.rows.splice(index, 0, makeRow());
+
+        if (selection) {
+          if (index <= selection.r1) { selection.r1++; selection.r2++; }
+          else if (index <= selection.r2) { selection.r2++; }
+        }
+        if (activeCell && index <= activeCell.r) activeCell.r++;
+
+        renderTable();
+        pushSnapshot();
+        ctx.notifyChange();
+      }
+
+      function insertColAt(index) {
+        data.columns.splice(index, 0, makeColumn());
+
+        if (selection) {
+          if (index <= selection.c1) { selection.c1++; selection.c2++; }
+          else if (index <= selection.c2) { selection.c2++; }
+        }
+        if (activeCell && index <= activeCell.c) activeCell.c++;
+
+        renderTable();
+        pushSnapshot();
+        ctx.notifyChange();
+      }
 
       function addRow() {
         const insertAt = selection ? selection.r2 + 1 :
                          activeCell ? activeCell.r + 1 :
                          data.rows.length;
-        data.rows.splice(insertAt, 0, makeRow());
-        selection = null;
-        activeCell = null;
-        renderTable();
-        pushSnapshot();
-        ctx.notifyChange();
+        insertRowAt(insertAt);
       }
 
       function deleteRows() {
@@ -482,12 +551,7 @@
         const insertAt = selection ? selection.c2 + 1 :
                          activeCell ? activeCell.c + 1 :
                          data.columns.length;
-        data.columns.splice(insertAt, 0, makeColumn());
-        selection = null;
-        activeCell = null;
-        renderTable();
-        pushSnapshot();
-        ctx.notifyChange();
+        insertColAt(insertAt);
       }
 
       function deleteCols() {
@@ -513,6 +577,150 @@
         renderTable();
         pushSnapshot();
         ctx.notifyChange();
+      }
+
+      function clearSelectionCells() {
+        if (selection) {
+          for (let r = selection.r1; r <= selection.r2; r++) {
+            for (let c = selection.c1; c <= selection.c2; c++) {
+              data.rows[r].cells[data.columns[c].id] = '';
+            }
+          }
+        } else if (activeCell) {
+          data.rows[activeCell.r].cells[data.columns[activeCell.c].id] = '';
+        } else {
+          return;
+        }
+        renderTable();
+        pushSnapshot();
+        ctx.notifyChange();
+      }
+
+      // ---------- Context menu actions ----------
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            O.ui.toast('Скопировано', 'success');
+          }).catch(function () {
+            O.ui.toast('Не удалось скопировать', 'error');
+          });
+        } else {
+          O.ui.toast('Буфер обмена недоступен', 'error');
+        }
+      }
+
+      function menuCopy() {
+        if (!selection) return;
+        copyText(getSelectionTSV());
+      }
+
+      function menuCut() {
+        if (!selection) return;
+        copyText(getSelectionTSV());
+        clearSelectionCells();
+      }
+
+      function menuPaste() {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          O.ui.toast('Используйте Ctrl+V', 'error');
+          return;
+        }
+        navigator.clipboard.readText().then(function (text) {
+          if (!text) return;
+          const startR = selection ? selection.r1 : activeCell ? activeCell.r : 0;
+          const startC = selection ? selection.c1 : activeCell ? activeCell.c : 0;
+          applyPaste(text, startR, startC);
+        }).catch(function () {
+          O.ui.toast('Нет доступа к буферу. Используйте Ctrl+V', 'error');
+        });
+      }
+
+      function showCellContextMenu(x, y, rIdx, cIdx) {
+        const kind = getSelectionKind();
+        const spanRows = selection.r2 - selection.r1 + 1;
+        const spanCols = selection.c2 - selection.c1 + 1;
+
+        const items = [];
+
+        items.push({ label: 'Копировать', onClick: menuCopy });
+        items.push({ label: 'Вырезать', onClick: menuCut });
+        items.push({ label: 'Вставить', onClick: menuPaste });
+        items.push({ separator: true });
+
+        if (kind !== 'col') {
+          items.push({ label: 'Вставить строку выше', onClick: function () { insertRowAt(selection.r1); } });
+          items.push({ label: 'Вставить строку ниже', onClick: function () { insertRowAt(selection.r2 + 1); } });
+        }
+        if (kind !== 'row') {
+          items.push({ label: 'Вставить столбец слева', onClick: function () { insertColAt(selection.c1); } });
+          items.push({ label: 'Вставить столбец справа', onClick: function () { insertColAt(selection.c2 + 1); } });
+        }
+
+        items.push({ separator: true });
+        items.push({ label: 'Очистить', onClick: clearSelectionCells });
+
+        if (kind === 'cell' || kind === 'range') {
+          items.push({ label: 'Выделить строку', onClick: function () {
+            selection = { r1: selection.r1, c1: 0, r2: selection.r2, c2: data.columns.length - 1 };
+            applySelectionStyles();
+          } });
+          items.push({ label: 'Выделить столбец', onClick: function () {
+            selection = { r1: 0, c1: selection.c1, r2: data.rows.length - 1, c2: selection.c2 };
+            applySelectionStyles();
+          } });
+        }
+
+        items.push({ separator: true });
+
+        if (kind !== 'col') {
+          const rowLabel = spanRows > 1 ? 'Удалить строки (' + spanRows + ')' : 'Удалить строку';
+          items.push({ label: rowLabel, danger: true, onClick: deleteRows });
+        }
+        if (kind !== 'row') {
+          const colLabel = spanCols > 1 ? 'Удалить столбцы (' + spanCols + ')' : 'Удалить столбец';
+          items.push({ label: colLabel, danger: true, onClick: deleteCols });
+        }
+
+        O.ui.contextMenu(x, y, items);
+      }
+
+      function showRowContextMenu(x, y, rIdx) {
+        const spanRows = selection.r2 - selection.r1 + 1;
+        O.ui.contextMenu(x, y, [
+          { label: 'Копировать', onClick: menuCopy },
+          { label: 'Вырезать', onClick: menuCut },
+          { separator: true },
+          { label: 'Вставить строку выше', onClick: function () { insertRowAt(selection.r1); } },
+          { label: 'Вставить строку ниже', onClick: function () { insertRowAt(selection.r2 + 1); } },
+          { separator: true },
+          { label: 'Очистить', onClick: clearSelectionCells },
+          { separator: true },
+          {
+            label: spanRows > 1 ? 'Удалить строки (' + spanRows + ')' : 'Удалить строку',
+            danger: true,
+            onClick: deleteRows
+          }
+        ]);
+      }
+
+      function showColContextMenu(x, y, cIdx) {
+        const spanCols = selection.c2 - selection.c1 + 1;
+        O.ui.contextMenu(x, y, [
+          { label: 'Копировать', onClick: menuCopy },
+          { label: 'Вырезать', onClick: menuCut },
+          { separator: true },
+          { label: 'Вставить столбец слева', onClick: function () { insertColAt(selection.c1); } },
+          { label: 'Вставить столбец справа', onClick: function () { insertColAt(selection.c2 + 1); } },
+          { separator: true },
+          { label: 'Очистить', onClick: clearSelectionCells },
+          { separator: true },
+          {
+            label: spanCols > 1 ? 'Удалить столбцы (' + spanCols + ')' : 'Удалить столбец',
+            danger: true,
+            onClick: deleteCols
+          }
+        ]);
       }
 
       // ---------- Toolbar ----------
@@ -562,7 +770,6 @@
         render: function (parent, content) {
           undoStack = new O.UndoStack(100);
 
-          // Копия контента + нормализация: гарантируем хотя бы 1×1
           data = JSON.parse(JSON.stringify(content || {}));
           if (!Array.isArray(data.columns) || data.columns.length === 0) {
             data.columns = [makeColumn()];
@@ -570,7 +777,6 @@
           if (!Array.isArray(data.rows) || data.rows.length === 0) {
             data.rows = [makeRow()];
           }
-          // Гарантируем width у каждой колонки
           data.columns.forEach(function (col) {
             if (!col.id) col.id = O.dom.uid('c');
             if (!col.width) col.width = 120;
@@ -600,6 +806,16 @@
           editorEl.addEventListener('copy', onEditorCopy);
           editorEl.addEventListener('cut', onEditorCut);
           editorEl.addEventListener('paste', onEditorPaste);
+
+          // Контекстное меню пустой области (ниже таблицы)
+          scroll.addEventListener('contextmenu', function (e) {
+            if (e.target.closest('.cell, .row-header, .col-header, .corner')) return;
+            e.preventDefault();
+            O.ui.contextMenu(e.clientX, e.clientY, [
+              { label: 'Добавить строку', onClick: addRow },
+              { label: 'Добавить столбец', onClick: addCol }
+            ]);
+          });
 
           document.addEventListener('mousemove', onDocMouseMove);
           document.addEventListener('mouseup', onDocMouseUp);
