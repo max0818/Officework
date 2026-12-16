@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocConst — Officework</title>
+  <link rel="stylesheet" href="../../Core/css/reset.css">
+  <link rel="stylesheet" href="../../Core/css/theme.css">
+  <link rel="stylesheet" href="../../Core/css/components.css">
+  <script>
+    (function () {
+      try {
+        var mode = JSON.parse(localStorage.getItem('ow:theme') || '"auto"');
+        var actual = mode === 'auto'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : mode;
+        document.documentElement.setAttribute('data-theme', actual);
+        document.documentElement.setAttribute('data-theme-mode', mode);
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .stub { text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .stub h1 { font-size: 28px; letter-spacing: -0.02em; }
+    .stub p { color: var(--text-secondary); max-width: 360px; }
+  </style>
+</head>
+<body>
+  <div class="stub">
+    <h1>DocConst</h1>
+    <p>Инструмент в разработке. Здесь появится редактор документов.</p>
+    <a href="../../index.html" class="btn btn-secondary">← Назад в хаб</a>
+  </div>
+</body>
+</html>

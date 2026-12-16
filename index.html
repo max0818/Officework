@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Officework</title>
+  <link rel="stylesheet" href="Core/css/reset.css">
+  <link rel="stylesheet" href="Core/css/theme.css">
+  <link rel="stylesheet" href="Core/css/components.css">
+  <link rel="stylesheet" href="Hub/css/hub.css">
+  <script>
+    (function () {
+      try {
+        var mode = JSON.parse(localStorage.getItem('ow:theme') || '"auto"');
+        var actual = mode === 'auto'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : mode;
+        document.documentElement.setAttribute('data-theme', actual);
+        document.documentElement.setAttribute('data-theme-mode', mode);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('data-theme-mode', 'auto');
+      }
+      try {
+        var lang = JSON.parse(localStorage.getItem('ow:lang') || '"ru"');
+        document.documentElement.setAttribute('lang', lang);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="hub-app">
+    <header class="hub-header">
+      <h1 class="hub-title">Officework</h1>
+      <div class="hub-header-actions">
+        <button id="theme-toggle" class="icon-btn" aria-label="Theme"></button>
+        <button id="settings-btn" class="icon-btn" aria-label="Settings"></button>
+      </div>
+    </header>
+
+    <main class="hub-main">
+      <p class="hub-subtitle" data-i18n="hub.subtitle"></p>
+      <div class="hub-grid">
+        <a href="Tools/DocConst/index.html" class="hub-card" data-tool="doc">
+          <div class="hub-card-icon" data-icon="doc"></div>
+          <h2 class="hub-card-title" data-i18n="hub.doc"></h2>
+          <p class="hub-card-desc" data-i18n="hub.doc.desc"></p>
+        </a>
+        <a href="Tools/TableConst/index.html" class="hub-card" data-tool="table">
+          <div class="hub-card-icon" data-icon="table"></div>
+          <h2 class="hub-card-title" data-i18n="hub.table"></h2>
+          <p class="hub-card-desc" data-i18n="hub.table.desc"></p>
+        </a>
+        <a href="Tools/SlideConst/index.html" class="hub-card" data-tool="slide">
+          <div class="hub-card-icon" data-icon="slide"></div>
+          <h2 class="hub-card-title" data-i18n="hub.slide"></h2>
+          <p class="hub-card-desc" data-i18n="hub.slide.desc"></p>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script src="Core/js/namespace.js"></script>
+  <script src="Core/js/dom.js"></script>
+  <script src="Core/js/icons.js"></script>
+  <script src="Core/js/settings.js"></script>
+  <script src="Core/js/theme.js"></script>
+  <script src="Core/js/i18n.js"></script>
+  <script src="Core/js/ui.js"></script>
+  <script src="Hub/js/hub.js"></script>
+</body>
+</html>
